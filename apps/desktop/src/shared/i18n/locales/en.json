@@ -100,7 +100,16 @@
     "blameCopyHash": "Copy commit hash",
     "blameCopied": "Copied",
     "blameCopyMessage": "Copy commit message",
-    "blameJustNow": "just now"
+    "blameJustNow": "just now",
+    "find": "Search in file",
+    "findPlaceholder": "Search in file",
+    "findPrevious": "Previous match",
+    "findNext": "Next match",
+    "findMatchCase": "Match case",
+    "findWholeWord": "Match whole word",
+    "findRegex": "Use regular expression",
+    "findNoResults": "No results",
+    "mermaidError": "Unable to render this diagram."
   },
   "trace": {
     "workDuration": "Worked for {{duration}}",
@@ -151,6 +160,10 @@
     "installed": "Installed",
     "notInstalled": "Not installed",
     "composerPlaceholder": "Type @ to mention an agent, skill, file or folder…",
+    "assignTo": "Assign to",
+    "addAssignee": "Add assignee",
+    "removeAssignee": "Remove {{name}}",
+    "assignedTo": "Assigned to",
     "mentionHeader": "Mention an agent, skill, file or folder",
     "mentionAgent": "Mention agent (@)",
     "contextWindow": "Context Window",
@@ -160,7 +173,7 @@
     "contextInputTokens": "Input tokens",
     "contextCacheTokens": "Cache read",
     "contextOutputTokens": "Last output",
-    "pickTargetHint": "Select a target @Agent before sending (Cowoo never broadcasts).",
+    "pickTargetHint": "Choose at least one assignee before sending (Cowoo never broadcasts).",
     "thinking": "Thinking...",
     "stepsSummary": "{{count}} steps",
     "toolCallsSummary": "{{count}} tool calls",
@@ -486,7 +499,14 @@
     "notifyMode": "Delivery",
     "notifyModeOff": "Off",
     "notifyModeWhenUnfocused": "When unfocused",
-    "notifyModeAlways": "Always"
+    "notifyModeAlways": "Always",
+    "composerDispatch": "Task assignment",
+    "composerDispatchHint": "Choose how agents are addressed: an explicit assignee row, or quick @ mentions in the message.",
+    "composerDispatchAssignee": "Explicit assignee",
+    "composerDispatchMention": "Quick @ mention",
+    "chatNav": "Chat",
+    "chat": "Chat",
+    "composerGroup": "Composer"
   },
   "updates": {
     "groupTitle": "Updates",

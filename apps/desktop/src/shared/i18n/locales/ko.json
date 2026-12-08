@@ -100,7 +100,16 @@
     "blameCopyHash": "커밋 해시 복사",
     "blameCopied": "복사됨",
     "blameCopyMessage": "커밋 메시지 복사",
-    "blameJustNow": "방금 전"
+    "blameJustNow": "방금 전",
+    "find": "파일에서 검색",
+    "findPlaceholder": "파일에서 검색",
+    "findPrevious": "이전 일치",
+    "findNext": "다음 일치",
+    "findMatchCase": "대/소문자 구분",
+    "findWholeWord": "단어 단위 일치",
+    "findRegex": "정규식 사용",
+    "findNoResults": "결과 없음",
+    "mermaidError": "이 다이어그램을 렌더링할 수 없습니다."
   },
   "trace": {
     "workDuration": "{{duration}} 동안 작업",
@@ -151,6 +160,10 @@
     "installed": "설치됨",
     "notInstalled": "설치되지 않음",
     "composerPlaceholder": "@를 입력하여 에이전트, 스킬, 파일 또는 폴더 멘션…",
+    "assignTo": "할당 대상",
+    "addAssignee": "담당자 추가",
+    "removeAssignee": "{{name}} 제거",
+    "assignedTo": "할당됨",
     "mentionHeader": "에이전트, 스킬, 파일 또는 폴더 멘션",
     "mentionAgent": "에이전트 멘션(@)",
     "contextWindow": "컨텍스트 창",
@@ -486,7 +499,14 @@
     "notifyMode": "알림 방식",
     "notifyModeOff": "끔",
     "notifyModeWhenUnfocused": "창이 비활성일 때",
-    "notifyModeAlways": "항상"
+    "notifyModeAlways": "항상",
+    "composerDispatch": "작업 할당 방식",
+    "composerDispatchHint": "에이전트 지정 방식을 선택하세요: 명시적 담당자 행 또는 메시지에서 @로 빠르게 할당.",
+    "composerDispatchAssignee": "명시적 담당자",
+    "composerDispatchMention": "@ 빠른 할당",
+    "chatNav": "채팅",
+    "chat": "채팅",
+    "composerGroup": "Composer"
   },
   "updates": {
     "groupTitle": "업데이트",

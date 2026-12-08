@@ -100,7 +100,16 @@
     "blameCopyHash": "コミットハッシュをコピー",
     "blameCopied": "コピーしました",
     "blameCopyMessage": "コミットメッセージをコピー",
-    "blameJustNow": "たった今"
+    "blameJustNow": "たった今",
+    "find": "ファイル内を検索",
+    "findPlaceholder": "ファイル内を検索",
+    "findPrevious": "前の一致",
+    "findNext": "次の一致",
+    "findMatchCase": "大文字と小文字を区別",
+    "findWholeWord": "単語単位で一致",
+    "findRegex": "正規表現を使用",
+    "findNoResults": "結果なし",
+    "mermaidError": "この図をレンダリングできません。"
   },
   "trace": {
     "workDuration": "作業時間 {{duration}}",
@@ -151,6 +160,10 @@
     "installed": "インストール済み",
     "notInstalled": "未インストール",
     "composerPlaceholder": "@ を入力してエージェント、スキル、ファイル、フォルダーに言及…",
+    "assignTo": "割り当て先",
+    "addAssignee": "担当者を追加",
+    "removeAssignee": "{{name}} を削除",
+    "assignedTo": "割り当て済み",
     "mentionHeader": "エージェント、スキル、ファイル、フォルダーに言及",
     "mentionAgent": "エージェントに言及（@）",
     "contextWindow": "コンテキストウィンドウ",
@@ -486,7 +499,14 @@
     "notifyMode": "通知方法",
     "notifyModeOff": "オフ",
     "notifyModeWhenUnfocused": "ウィンドウが非アクティブのとき",
-    "notifyModeAlways": "常に"
+    "notifyModeAlways": "常に",
+    "composerDispatch": "タスクの割り当て方式",
+    "composerDispatchHint": "エージェントの指定方法を選択：明示的な担当者行、またはメッセージ内の @ で素早く割り当て。",
+    "composerDispatchAssignee": "明示的な担当者",
+    "composerDispatchMention": "@ で素早く割り当て",
+    "chatNav": "チャット",
+    "chat": "チャット",
+    "composerGroup": "Composer"
   },
   "updates": {
     "groupTitle": "アップデート",
