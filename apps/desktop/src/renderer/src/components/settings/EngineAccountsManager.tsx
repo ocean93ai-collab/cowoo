@@ -10,23 +10,27 @@ import { Switch } from '@/components/ui/switch'
 import { daemonFetch, daemonResponse } from '@/lib/daemon-client'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
+import { useEngineAccountStore } from '@/state/engine-account-store'
 import { engineDisplayName } from '@cowoo/shared'
-
-type AccountData = { accounts: EngineAccount[]; quota: EngineAccountQuota[] }
-const EMPTY: AccountData = { accounts: [], quota: [] }
 
 export function EngineAccountsManager() {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
-  const [data, setData] = useState(EMPTY)
+  const accounts = useEngineAccountStore((s) => s.accounts)
+  const quotas = useEngineAccountStore((s) => s.quotas)
+  const setSnapshot = useEngineAccountStore((s) => s.setSnapshot)
   const [editing, setEditing] = useState<EngineAccount | null | undefined>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const refresh = useCallback(async () => {
     if (!daemon) return
-    try { setData(await daemonFetch<AccountData>(daemon, '/api/engine-accounts')); setError('') }
+    try {
+      const snapshot = await daemonFetch<{ accounts: EngineAccount[]; quota: EngineAccountQuota[] }>(daemon, '/api/engine-accounts')
+      setSnapshot(snapshot.accounts, snapshot.quota)
+      setError('')
+    }
     catch (e) { setError(e instanceof Error ? e.message : String(e)) }
-  }, [daemon])
+  }, [daemon, setSnapshot])
   useEffect(() => { void refresh() }, [refresh])
   const persist = async (id: string, patch: object) => {
     if (!daemon) return
@@ -44,21 +48,31 @@ export function EngineAccountsManager() {
   }
   const move = async (accounts: EngineAccount[], index: number, direction: -1 | 1) => {
     if (!daemon) return
-    const neighbor = accounts[index + direction]
     const current = accounts[index]
-    if (!neighbor || !current) return
+    if (!current || !accounts[index + direction]) return
+    const reordered = [...accounts]
+    const [moved] = reordered.splice(index, 1)
+    if (!moved) return
+    reordered.splice(index + direction, 0, moved)
     setBusy(true)
     try {
-      await Promise.all([
-        daemonFetch(daemon, `/api/engine-accounts/${current.id}`, { method: 'PATCH', body: JSON.stringify({ priority: neighbor.priority }) }),
-        daemonFetch(daemon, `/api/engine-accounts/${neighbor.id}`, { method: 'PATCH', body: JSON.stringify({ priority: current.priority }) })
-      ])
+      for (const [priority, account] of reordered.entries()) {
+        if (account.priority === priority) continue
+        await daemonFetch(daemon, `/api/engine-accounts/${account.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ priority })
+        })
+      }
       await refresh()
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      await refresh()
+      setError(message)
+    }
     finally { setBusy(false) }
   }
   const grouped = new Map<EngineKind, EngineAccount[]>()
-  for (const account of data.accounts) grouped.set(account.engine, [...(grouped.get(account.engine) ?? []), account])
+  for (const account of accounts) grouped.set(account.engine, [...(grouped.get(account.engine) ?? []), account])
   return (
     <section className="space-y-3">
       <header className="flex items-center justify-between">
@@ -72,7 +86,7 @@ export function EngineAccountsManager() {
           return <div key={engine} className="space-y-2 rounded-xl border border-border bg-card p-3">
           <h4 className="text-xs font-semibold text-muted-foreground">{engineDisplayName(engine)}</h4>
           {accounts.map((account, index) => {
-            const quota = data.quota.find((item) => item.accountId === account.id)
+            const quota = quotas.find((item) => item.accountId === account.id)
             return <div key={account.id} className="flex items-center gap-2 rounded-lg border border-border p-2.5">
               <div className="min-w-0 flex-1"><div className="truncate text-[13px] font-medium">{account.label}</div><div className="truncate font-mono text-[11px] text-muted-foreground">{account.profileDir}</div><div className="text-[11px] text-muted-foreground">{t(`settings.accountQuota.${quota?.status ?? 'unknown'}`)}{quota?.cooldownUntil ? ` · ${t('settings.cooldownUntil', { time: new Date(quota.cooldownUntil).toLocaleString() })}` : ''}</div></div>
               <Switch aria-label={t('settings.accountEnabled', { label: account.label })} checked={account.enabled} disabled={busy} onCheckedChange={(enabled) => void persist(account.id, { enabled })} />

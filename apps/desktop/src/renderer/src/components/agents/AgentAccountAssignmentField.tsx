@@ -5,29 +5,30 @@ import { FormField } from '@/components/ui/form-field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { daemonFetch } from '@/lib/daemon-client'
 import { useWorkspaceStore } from '@/state/workspace-store'
+import { useEngineAccountStore } from '@/state/engine-account-store'
 
-type AccountList = { accounts: EngineAccount[]; quota: EngineAccountQuota[] }
-const EMPTY: AccountList = { accounts: [], quota: [] }
 const DEFAULT: AgentAccountAssignment = { mode: 'default' }
 
 export function AgentAccountAssignmentField({ agentId, engine }: { agentId: string; engine?: EngineKind }) {
   const { t } = useTranslation()
   const daemon = useWorkspaceStore((s) => s.daemon)
-  const [list, setList] = useState(EMPTY)
+  const accounts = useEngineAccountStore((s) => s.accounts)
+  const quotas = useEngineAccountStore((s) => s.quotas)
+  const loadAccounts = useEngineAccountStore((s) => s.loadFromDaemon)
   const [assignment, setAssignment] = useState<AgentAccountAssignment>(DEFAULT)
   const [error, setError] = useState('')
   useEffect(() => {
     if (!daemon) return
     let active = true
     void Promise.all([
-      daemonFetch<AccountList>(daemon, '/api/engine-accounts'),
+      loadAccounts(daemon),
       daemonFetch<{ assignment: AgentAccountAssignment }>(daemon, `/api/agents/${agentId}/account-assignment`)
-    ]).then(([accounts, result]) => {
-      if (active) { setList(accounts); setAssignment(result.assignment) }
+    ]).then(([, result]) => {
+      if (active) setAssignment(result.assignment)
     }).catch((e) => { if (active) setError(e instanceof Error ? e.message : String(e)) })
     return () => { active = false }
-  }, [daemon, agentId])
-  const accounts = list.accounts.filter((account) => account.enabled && account.engine === engine)
+  }, [daemon, agentId, loadAccounts])
+  const eligibleAccounts = accounts.filter((account) => account.enabled && account.engine === engine)
   const value = assignment.mode === 'fixed' ? `fixed:${assignment.accountId}` : assignment.mode
   const update = async (next: string) => {
     if (!daemon) return
@@ -48,13 +49,13 @@ export function AgentAccountAssignmentField({ agentId, engine }: { agentId: stri
         <SelectTrigger aria-label={t('agent.accountAssignment')}><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="default">{t('agent.accountDefault')}</SelectItem>
-          <SelectItem value="rotate" disabled={!accounts.length}>{t('agent.accountRotate')}</SelectItem>
-          {accounts.map((account) => <SelectItem key={account.id} value={`fixed:${account.id}`}>{t('agent.accountFixed', { label: account.label })}</SelectItem>)}
+          <SelectItem value="rotate" disabled={!eligibleAccounts.length}>{t('agent.accountRotate')}</SelectItem>
+          {eligibleAccounts.map((account) => <SelectItem key={account.id} value={`fixed:${account.id}`}>{t('agent.accountFixed', { label: account.label })}</SelectItem>)}
         </SelectContent>
       </Select>
     </FormField>
-    {assignment.mode === 'fixed' && <AccountStatus account={list.accounts.find((item) => item.id === assignment.accountId)} quota={list.quota.find((item) => item.accountId === assignment.accountId)} />}
-    {assignment.mode === 'rotate' && <p className="text-xs text-muted-foreground">{t('agent.accountRotateHint', { count: accounts.length })}</p>}
+    {assignment.mode === 'fixed' && <AccountStatus account={accounts.find((item) => item.id === assignment.accountId)} quota={quotas.find((item) => item.accountId === assignment.accountId)} />}
+    {assignment.mode === 'rotate' && <p className="text-xs text-muted-foreground">{t('agent.accountRotateHint', { count: eligibleAccounts.length })}</p>}
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
   </div>
 }
