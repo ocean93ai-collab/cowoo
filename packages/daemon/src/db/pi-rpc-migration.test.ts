@@ -21,7 +21,7 @@ it('archives legacy Pi agent settings and handles atomically and keeps other ACP
         ('acp1', 'project', 'project', 'Other ACP', 'custom:Example', 'acp', 'other-model', 'ask', NULL, 1, 1);
       INSERT INTO messages (id, thread_id, sender_type, sender_agent_id, content, created_at)
         VALUES ('message', 'thread', 'agent', 'pi1', 'Old reply', 1);
-      INSERT INTO thread_agent_sessions VALUES
+      INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, updated_at) VALUES
         ('thread', 'pi1', 'acp', 'pi', 'previous', 1),
         ('thread', 'acp1', 'acp', 'custom:Example', 'other', 1);
     `)

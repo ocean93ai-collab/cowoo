@@ -27,7 +27,7 @@ export function migrateMultiAccount(db: DatabaseSync): void {
       updated_at INTEGER NOT NULL,
       CHECK ((mode = 'fixed' AND account_id IS NOT NULL) OR (mode != 'fixed' AND account_id IS NULL))
     );
-    ALTER TABLE thread_agent_sessions ADD COLUMN account_id TEXT REFERENCES engine_accounts(id) ON DELETE SET NULL;
+    ALTER TABLE thread_agent_sessions ADD COLUMN account_id TEXT;
   `)
   db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (25, ?)').run(Date.now())
 }

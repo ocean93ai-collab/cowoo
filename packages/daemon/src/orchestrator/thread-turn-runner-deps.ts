@@ -13,6 +13,7 @@ import type { SessionContextService } from '../sessions/session-context-loader.j
 import type { BrowserStore } from '../settings/browser-store.js'
 import type { EngineQuotaService } from '../engine-quota/engine-quota-service.js'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import type { EngineAccountStore } from '../settings/engine-account-store.js'
 import type { DaemonLogWriter } from '../server/daemon-log.js'
 
 export interface ThreadTurnRunnerDeps {
@@ -21,6 +22,7 @@ export interface ThreadTurnRunnerDeps {
   readonly repository: ProjectRepository
   readonly memoryStore: AgentMemoryStore
   readonly engineSettingsStore?: EngineSettingsStore
+  readonly engineAccountStore?: EngineAccountStore
   readonly engineQuotaService?: EngineQuotaService
   readonly browserStore?: BrowserStore
   readonly sessionContextService?: SessionContextService
@@ -38,12 +40,15 @@ export function createThreadEngineAdapters(deps: ThreadTurnRunnerDeps) {
   return createEngineAdapters({
     log: deps.log,
     ...(quota && {
-      onClaudeRateLimits: (payload) => {
+      onClaudeRateLimits: (payload, accountId) => {
         const patch = mapClaudeRateLimitEvent(payload)
         if (patch) quota.recordLiveQuota('claude', patch)
+        if (accountId) quota.recordAccountRateLimit('claude', accountId, payload)
       },
-      onCodexRateLimits: (payload) =>
+      onCodexRateLimits: (payload, accountId) => {
         recordCodexLiveRateLimits(payload, (engine, patch) => quota.recordLiveQuota(engine, patch))
+        if (accountId) quota.recordAccountRateLimit('codex', accountId, payload)
+      }
     })
   })
 }

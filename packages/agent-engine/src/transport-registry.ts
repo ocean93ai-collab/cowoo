@@ -9,8 +9,8 @@ import { PiRpcAdapter } from './pi-rpc/pi-rpc-adapter.js'
 export function createEngineAdapters(
   options: {
     readonly log?: EngineLogWriter
-    readonly onClaudeRateLimits?: (payload: Record<string, unknown>) => void
-    readonly onCodexRateLimits?: (payload: unknown) => void
+    readonly onClaudeRateLimits?: (payload: Record<string, unknown>, accountId?: string | null) => void
+    readonly onCodexRateLimits?: (payload: unknown, accountId?: string | null) => void
   } = {}
 ): Record<TransportKind, AgentEngineAdapter> {
   return {

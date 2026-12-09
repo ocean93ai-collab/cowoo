@@ -1,12 +1,17 @@
 import { DatabaseSync } from 'node:sqlite'
 import { ThreadMessageCursorSchema } from '@cowoo/shared'
+import type { Agent } from '@cowoo/shared'
 import { expect, it } from 'vitest'
 import {
   createUserMessage,
   insertMessageRow,
+  loadAgentSessionHandle,
   listThreadMessagePage,
-  listThreadMessagesFromDb
+  listThreadMessagesFromDb,
+  saveAgentSessionHandle
 } from './thread-message-store.js'
+import { CowooDatabase } from '../db/cowoo-database.js'
+import { EngineAccountStore } from '../settings/engine-account-store.js'
 
 it('paginates messages without skipping rows with the same timestamp', () => {
   const db = new DatabaseSync(':memory:')
@@ -69,5 +74,30 @@ it('persists and reads back the explicit recipient list', () => {
     expect(stored?.recipientAgentIds).toEqual(['agent-a', 'agent-b'])
   } finally {
     db.close()
+  }
+})
+
+it('does not resume a native session after its account changes', () => {
+  const database = new CowooDatabase(':memory:')
+  try {
+    const now = Date.now()
+    database.db
+      .prepare("INSERT INTO projects (id, name, repos_json, created_at, updated_at) VALUES ('p', 'P', '[]', ?, ?)")
+      .run(now, now)
+    database.db
+      .prepare("INSERT INTO agents (id, scope, project_id, name, engine, transport, created_at, updated_at) VALUES ('a', 'project', 'p', 'A', 'claude', 'claude-sdk', ?, ?)")
+      .run(now, now)
+    database.db
+      .prepare("INSERT INTO threads (id, project_id, title, created_at, updated_at) VALUES ('t', 'p', 'T', ?, ?)")
+      .run(now, now)
+    const store = new EngineAccountStore(database.db)
+    const oldAccount = store.create({ engine: 'claude', label: 'Old', profileDir: '/old', enabled: true, priority: 0 })
+    const newAccount = store.create({ engine: 'claude', label: 'New', profileDir: '/new', enabled: true, priority: 1 })
+    const agent = { id: 'a', engine: 'claude', transport: 'claude-sdk' } as Agent
+    saveAgentSessionHandle(database.db, 't', agent, 'native-old', oldAccount.id)
+    expect(loadAgentSessionHandle(database.db, 't', agent, newAccount.id)).toBeUndefined()
+    expect(loadAgentSessionHandle(database.db, 't', agent, oldAccount.id)?.nativeSessionId).toBe('native-old')
+  } finally {
+    database.close()
   }
 })

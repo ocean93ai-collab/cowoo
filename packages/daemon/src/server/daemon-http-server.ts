@@ -122,6 +122,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const workspaceFileWatcher = new WorkspaceFileWatcher(broadcast)
   const engineQuotaService = new EngineQuotaService({
     engineSettingsStore,
+    engineAccountStore,
     broadcast,
     hasActiveClients: () => clients.size > 0
   })
@@ -134,6 +135,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     repository,
     memoryStore,
     engineSettingsStore,
+    engineAccountStore,
     engineQuotaService,
     browserStore,
     sessionContextService,

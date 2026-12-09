@@ -67,7 +67,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
 
   constructor(
     private readonly log?: EngineLogWriter,
-    private readonly onRateLimits?: (payload: Record<string, unknown>) => void
+    private readonly onRateLimits?: (payload: Record<string, unknown>, accountId?: string | null) => void
   ) {}
 
   private async resolveClaudeExecutable(overridePath?: string) {
@@ -255,7 +255,7 @@ export class ClaudeSdkAdapter implements AgentEngineAdapter {
         for await (const sdkMsg of sdkStream) {
           const rawMsg = sdkMsg as Record<string, unknown>
           if (rawMsg['type'] === 'rate_limit_event') {
-            this.onRateLimits?.(rawMsg)
+            this.onRateLimits?.(rawMsg, input.accountId)
           }
           for (const evt of normalizeClaudeSdkMessage(sdkMsg, state)) {
             if (evt.type === 'session_init') {

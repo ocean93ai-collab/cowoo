@@ -182,7 +182,7 @@ export async function runStreamingAgentTurn(context: {
       }
       if (event.type === 'session_init') {
         sessionId = event.nativeSessionId
-        saveAgentSessionHandle(deps.db, thread.id, agent, event.nativeSessionId)
+        saveAgentSessionHandle(deps.db, thread.id, agent, event.nativeSessionId, turnInput.accountId ?? null)
         deps.onNativeSessionRecorded?.(event.nativeSessionId)
       }
       const pendingInteraction = eventToPendingInteraction(event, {

@@ -5,8 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DaemonWsEvent, EngineQuotaSnapshot } from '@cowoo/shared'
 import { resolveCowooPaths } from '../paths/cowoo-paths.js'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import { EngineAccountStore } from '../settings/engine-account-store.js'
+import { CowooDatabase } from '../db/cowoo-database.js'
 import { EngineQuotaService } from './engine-quota-service.js'
-import { makeQuotaError, makeQuotaSnapshot } from '@cowoo/agent-engine'
+import { makeQuotaError, makeQuotaSnapshot, type EngineQuotaFetchContext } from '@cowoo/agent-engine'
 
 const tempDirs: string[] = []
 
@@ -127,5 +129,36 @@ describe('EngineQuotaService', () => {
     const afterError = await service.refreshEngine('claude', { manual: true })
     expect(afterError.status).toBe('error')
     expect(afterError.session?.usedPercent).toBe(45)
+  })
+
+  it('refreshes each account with its own profile directory and stores exhaustion', async () => {
+    const settings = createTempStore()
+    const database = new CowooDatabase(':memory:')
+    try {
+      const accountStore = new EngineAccountStore(database.db)
+      const account = accountStore.create({ engine: 'claude', label: 'Work', profileDir: '/profiles/work', enabled: true, priority: 0 })
+      const fetcher = vi.fn(async (context: EngineQuotaFetchContext) => makeQuotaSnapshot('claude', 'ok', {
+        session: { usedPercent: context.env?.CLAUDE_CONFIG_DIR === '/profiles/work' ? 100 : 10, windowMinutes: 300, resetsAt: 50_000 },
+        updatedAt: 10_000
+      }))
+      const events: DaemonWsEvent[] = []
+      const service = new EngineQuotaService({
+        engineSettingsStore: settings,
+        engineAccountStore: accountStore,
+        broadcast: (event) => events.push(event),
+        hasActiveClients: () => true,
+        now: () => 10_000,
+        fetchers: { claude: fetcher }
+      })
+
+      await service.refreshEngine('claude', { manual: true })
+      expect(fetcher).toHaveBeenNthCalledWith(2, expect.objectContaining({
+        env: expect.objectContaining({ CLAUDE_CONFIG_DIR: '/profiles/work' })
+      }))
+      expect(accountStore.getQuota(account.id)).toMatchObject({ status: 'exhausted', cooldownUntil: 50_000 })
+      expect(events.some((event) => event.kind === 'engine_account_quota_updated')).toBe(true)
+    } finally {
+      database.close()
+    }
   })
 })

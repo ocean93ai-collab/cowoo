@@ -41,6 +41,7 @@ interface BranchSessionRow {
   readonly transport: string
   readonly engine: string
   readonly native_session_id: string
+  readonly account_id: string | null
   readonly updated_at: number
 }
 
@@ -170,13 +171,13 @@ export async function branchThreadFromMessage(
     // Pi branches start independent sessions seeded from the copied transcript.
     const sessions = db
       .prepare(
-        `SELECT agent_id, transport, engine, native_session_id, updated_at
+        `SELECT agent_id, transport, engine, native_session_id, account_id, updated_at
          FROM thread_agent_sessions WHERE thread_id = ? AND engine <> 'pi'`
       )
       .all(sourceThreadId) as unknown as BranchSessionRow[]
     const insertSession = db.prepare(
-      `INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, account_id, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
     for (const session of sessions) {
       insertSession.run(
@@ -185,6 +186,7 @@ export async function branchThreadFromMessage(
         session.transport,
         session.engine,
         session.native_session_id,
+        session.account_id,
         session.updated_at
       )
     }

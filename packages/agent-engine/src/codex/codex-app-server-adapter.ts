@@ -37,7 +37,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
 
   constructor(
     private readonly log?: EngineLogWriter,
-    private readonly onRateLimits?: (payload: unknown) => void
+    private readonly onRateLimits?: (payload: unknown, accountId?: string | null) => void
   ) {}
 
   async steerTurn(
@@ -102,7 +102,7 @@ export class CodexAppServerAdapter implements AgentEngineAdapter {
         },
         onNotification: (method, params) => {
           if (method === 'account/rateLimits/updated') {
-            this.onRateLimits?.(params)
+            this.onRateLimits?.(params, input.accountId)
           }
           if (
             !parentThreadId ||

@@ -35,6 +35,7 @@ export interface EngineMcpStdioSpec {
 export interface AgentTurnInput {
   readonly turnKey?: string
   readonly engine: EngineKind
+  readonly accountId?: string | null
   readonly workspaceMountPaths?: readonly string[]
   /** Hosted thread attachment snapshots; read-only for the agent. */
   readonly readonlyAttachmentDir?: string

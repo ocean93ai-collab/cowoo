@@ -7,6 +7,7 @@ import {
   type QuotaSupportedEngine
 } from '@cowoo/shared'
 import type { EngineSettingsStore } from '../settings/engine-settings-store.js'
+import type { EngineAccountStore } from '../settings/engine-account-store.js'
 import {
   clearClaudeRejectedTokenCache,
   clearCursorRejectedTokenCache,
@@ -26,6 +27,7 @@ export type QuotaFetcher = (ctx: EngineQuotaFetchContext) => Promise<EngineQuota
 
 export interface EngineQuotaServiceDeps {
   readonly engineSettingsStore: EngineSettingsStore
+  readonly engineAccountStore?: EngineAccountStore
   readonly broadcast: (event: DaemonWsEvent) => void
   readonly hasActiveClients: () => boolean
   readonly fetchers?: Partial<Record<QuotaSupportedEngine, QuotaFetcher>>
@@ -130,6 +132,33 @@ export class EngineQuotaService {
     this.emitSnapshots()
   }
 
+  recordAccountRateLimit(engine: 'claude' | 'codex', accountId: string, payload: unknown): void {
+    const raw = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {}
+    const info = (raw.rate_limit_info && typeof raw.rate_limit_info === 'object'
+      ? raw.rate_limit_info : raw) as Record<string, unknown>
+    const rateLimits = (raw.rateLimits && typeof raw.rateLimits === 'object' ? raw.rateLimits : raw) as Record<string, unknown>
+    const windows = engine === 'claude' ? [info] : [rateLimits.primary, rateLimits.secondary]
+    const limited = engine === 'claude'
+      ? true
+      : windows.some((window) => window && typeof window === 'object' && Number((window as Record<string, unknown>).usedPercent) >= 100)
+    if (!limited) return
+    const resets = windows.map((window) => {
+      if (!window || typeof window !== 'object') return null
+      const value = (window as Record<string, unknown>).resetsAt
+      if (typeof value === 'number') return value > 10_000_000_000 ? value : value * 1000
+      if (typeof value === 'string') return Date.parse(value) || null
+      return null
+    }).filter((value): value is number => value !== null && value > this.now())
+    this.updateAccountQuota(accountId, 'rate_limited', resets.length ? Math.min(...resets) : null)
+  }
+
+  private updateAccountQuota(accountId: string, status: 'unknown' | 'available' | 'rate_limited' | 'exhausted', cooldownUntil: number | null): void {
+    const store = this.deps.engineAccountStore
+    if (!store) return
+    const quota = store.updateQuota({ accountId, status, checkedAt: this.now(), cooldownUntil })
+    this.deps.broadcast({ kind: 'engine_account_quota_updated', quota })
+  }
+
   onSettingsChanged(): void {
     this.emitSnapshots()
     for (const engine of this.getEnabledEngines()) {
@@ -194,6 +223,28 @@ export class EngineQuotaService {
           env: settings.env,
           now: this.now
         })
+        const accounts = this.deps.engineAccountStore?.list(engine).filter((account) => account.enabled) ?? []
+        await Promise.all(accounts.map(async (account) => {
+          const profileVariable = engine === 'claude' ? 'CLAUDE_CONFIG_DIR' : engine === 'codex' ? 'CODEX_HOME' : null
+          if (!profileVariable) return
+          try {
+            const accountResult = await this.fetchers[engine]({
+              executableOverride: settings.executableOverride,
+              env: { ...settings.env, [profileVariable]: account.profileDir },
+              now: this.now
+            })
+            if (accountResult.status !== 'ok') {
+              this.updateAccountQuota(account.id, 'unknown', null)
+              return
+            }
+            const windows = [accountResult.session, accountResult.weekly, ...accountResult.buckets].filter(Boolean)
+            const exhausted = windows.some((window) => window!.usedPercent >= 100)
+            const cooldowns = windows.map((window) => window!.resetsAt).filter((time): time is number => time !== null && time > this.now())
+            this.updateAccountQuota(account.id, exhausted ? 'exhausted' : 'available', exhausted && cooldowns.length ? Math.min(...cooldowns) : null)
+          } catch {
+            this.updateAccountQuota(account.id, 'unknown', null)
+          }
+        }))
         // Keep previous windows when a refresh fails transiently so the user retains last-known data.
         const merged: EngineQuotaSnapshot =
           result.status === 'error' &&

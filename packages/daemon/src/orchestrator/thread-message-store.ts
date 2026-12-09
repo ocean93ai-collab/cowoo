@@ -145,20 +145,22 @@ export function updateMessageRow(db: DatabaseSync, message: Message): void {
 export function loadAgentSessionHandle(
   db: DatabaseSync,
   threadId: string,
-  agent: Agent
+  agent: Agent,
+  accountId?: string | null
 ): SessionHandle | undefined {
   const row = db
     .prepare(
-      `SELECT transport, engine, native_session_id
+      `SELECT transport, engine, native_session_id, account_id
        FROM thread_agent_sessions
        WHERE thread_id = ? AND agent_id = ?`
     )
     .get(threadId, agent.id) as
-    | { transport: TransportKind; engine: Agent['engine']; native_session_id: string }
+    | { transport: TransportKind; engine: Agent['engine']; native_session_id: string; account_id: string | null }
     | undefined
   if (!row || row.transport !== agent.transport || row.engine !== agent.engine) {
     return undefined
   }
+  if (accountId !== undefined && row.account_id !== accountId) return undefined
   return {
     transport: row.transport,
     engine: row.engine,
@@ -170,18 +172,20 @@ export function saveAgentSessionHandle(
   db: DatabaseSync,
   threadId: string,
   agent: Agent,
-  nativeSessionId: string
+  nativeSessionId: string,
+  accountId: string | null = null
 ): void {
   const now = Date.now()
   db.prepare(
-    `INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO thread_agent_sessions (thread_id, agent_id, transport, engine, native_session_id, account_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(thread_id, agent_id) DO UPDATE SET
        transport = excluded.transport,
        engine = excluded.engine,
        native_session_id = excluded.native_session_id,
+       account_id = excluded.account_id,
        updated_at = excluded.updated_at`
-  ).run(threadId, agent.id, agent.transport, agent.engine, nativeSessionId, now)
+  ).run(threadId, agent.id, agent.transport, agent.engine, nativeSessionId, accountId, now)
   if (agent.engine === 'pi') {
     db.prepare('DELETE FROM pi_history_anchors WHERE thread_id = ? AND agent_id = ?').run(
       threadId,
