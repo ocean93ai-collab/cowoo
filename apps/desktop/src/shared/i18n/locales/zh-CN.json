@@ -515,7 +515,26 @@
     "composerDispatchMention": "@ 快速派发",
     "chatNav": "聊天",
     "chat": "聊天",
-    "composerGroup": "输入框"
+    "composerGroup": "输入框",
+    "managedAccounts": "已管理的账户",
+    "managedAccountsHint": "添加 CLI 配置目录，并选择 Cowoo 使用的账户。",
+    "addAccount": "添加账户",
+    "editAccount": "编辑账户",
+    "noManagedAccounts": "尚未配置账户。",
+    "accountLabel": "账户名称",
+    "profileDir": "CLI 配置目录",
+    "profileDirPlaceholder": "CLI 配置目录路径",
+    "accountEnabled": "启用 {{label}}",
+    "moveAccountUp": "上移账户",
+    "moveAccountDown": "下移账户",
+    "accountsDeleteConfirm": "删除 {{label}}？",
+    "accountQuota": {
+      "unknown": "配额未知",
+      "available": "可用",
+      "rate_limited": "频率受限",
+      "exhausted": "已耗尽"
+    },
+    "cooldownUntil": "冷却至 {{time}}"
   },
   "updates": {
     "groupTitle": "更新",
@@ -655,7 +674,14 @@
     "learnRefreshPlaceholder": "输入 /learn 需要关注的内容…",
     "genericName": "智能体",
     "scopePlaceholder": "填写团队成员可见的一句话简介…",
-    "projectManager": "项目 Manager"
+    "projectManager": "项目 Manager",
+    "accountAssignment": "账户选择",
+    "accountDefault": "引擎默认账户",
+    "accountRotate": "自动轮换",
+    "accountFixed": "使用 {{label}}",
+    "accountRotateHint": "Cowoo 将根据优先级和配额在 {{count}} 个已启用账户中选择。",
+    "accountCurrent": "指定账户：{{label}}",
+    "accountMissing": "此账户已不可用。"
   },
   "welcome": {
     "name": "欢迎使用 Cowoo",

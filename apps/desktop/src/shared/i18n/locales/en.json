@@ -515,7 +515,26 @@
     "composerDispatchMention": "Quick @ mention",
     "chatNav": "Chat",
     "chat": "Chat",
-    "composerGroup": "Composer"
+    "composerGroup": "Composer",
+    "managedAccounts": "Managed accounts",
+    "managedAccountsHint": "Add CLI profiles and choose which account Cowoo uses.",
+    "addAccount": "Add account",
+    "editAccount": "Edit account",
+    "noManagedAccounts": "No accounts configured.",
+    "accountLabel": "Account label",
+    "profileDir": "CLI profile directory",
+    "profileDirPlaceholder": "Path to the CLI config directory",
+    "accountEnabled": "Enable {{label}}",
+    "moveAccountUp": "Move account up",
+    "moveAccountDown": "Move account down",
+    "accountsDeleteConfirm": "Delete {{label}}?",
+    "accountQuota": {
+      "unknown": "Quota unknown",
+      "available": "Available",
+      "rate_limited": "Rate limited",
+      "exhausted": "Exhausted"
+    },
+    "cooldownUntil": "Cooldown until {{time}}"
   },
   "updates": {
     "groupTitle": "Updates",
@@ -655,7 +674,14 @@
     "learnRefreshPlaceholder": "Focus area for /learn...",
     "genericName": "Agent",
     "scopePlaceholder": "1-line summary visible to teammates...",
-    "projectManager": "Project manager"
+    "projectManager": "Project manager",
+    "accountAssignment": "Account selection",
+    "accountDefault": "Default engine account",
+    "accountRotate": "Rotate automatically",
+    "accountFixed": "Use {{label}}",
+    "accountRotateHint": "Cowoo will choose among {{count}} enabled accounts by priority and quota.",
+    "accountCurrent": "Assigned account: {{label}}",
+    "accountMissing": "This account is no longer available."
   },
   "welcome": {
     "name": "Welcome to Cowoo",

@@ -19,6 +19,7 @@ import {
 import { AgentRoleFields } from './AgentRoleFields'
 import { EngineLabel } from './EngineLabel'
 import { ModelSelect } from './ModelSelect'
+import { AgentAccountAssignmentField } from './AgentAccountAssignmentField'
 
 function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?: string }) {
   const { t } = useTranslation()
@@ -154,6 +155,7 @@ function AgentProfileForm({ projectId, agentId }: { projectId: string; agentId?:
                 />
               </FormField>
             </div>
+            {agentId && <AgentAccountAssignmentField agentId={agentId} engine={selectedEngine} />}
             {agentId && (
               <>
                 <AgentRoleFields formId={formId} {...profile} />

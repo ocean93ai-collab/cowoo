@@ -515,7 +515,26 @@
     "composerDispatchMention": "@ 快速派發",
     "chatNav": "聊天",
     "chat": "聊天",
-    "composerGroup": "輸入框"
+    "composerGroup": "輸入框",
+    "managedAccounts": "已管理的帳戶",
+    "managedAccountsHint": "新增 CLI 設定目錄，並選擇 Cowoo 使用的帳戶。",
+    "addAccount": "新增帳戶",
+    "editAccount": "編輯帳戶",
+    "noManagedAccounts": "尚未設定帳戶。",
+    "accountLabel": "帳戶名稱",
+    "profileDir": "CLI 設定目錄",
+    "profileDirPlaceholder": "CLI 設定目錄路徑",
+    "accountEnabled": "啟用 {{label}}",
+    "moveAccountUp": "上移帳戶",
+    "moveAccountDown": "下移帳戶",
+    "accountsDeleteConfirm": "刪除 {{label}}？",
+    "accountQuota": {
+      "unknown": "配額未知",
+      "available": "可用",
+      "rate_limited": "頻率受限",
+      "exhausted": "已耗盡"
+    },
+    "cooldownUntil": "冷卻至 {{time}}"
   },
   "updates": {
     "groupTitle": "更新",
@@ -655,7 +674,14 @@
     "learnRefreshPlaceholder": "輸入 /learn 要聚焦的內容…",
     "genericName": "代理程式",
     "scopePlaceholder": "填寫一行團隊成員可見的簡介…",
-    "projectManager": "專案 Manager"
+    "projectManager": "專案 Manager",
+    "accountAssignment": "帳戶選擇",
+    "accountDefault": "引擎預設帳戶",
+    "accountRotate": "自動輪換",
+    "accountFixed": "使用 {{label}}",
+    "accountRotateHint": "Cowoo 將依優先順序和配額，在 {{count}} 個已啟用帳戶中選擇。",
+    "accountCurrent": "指定帳戶：{{label}}",
+    "accountMissing": "此帳戶已無法使用。"
   },
   "welcome": {
     "name": "歡迎使用 Cowoo",

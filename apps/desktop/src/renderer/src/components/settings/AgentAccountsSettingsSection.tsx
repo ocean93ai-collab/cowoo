@@ -10,6 +10,7 @@ import { useEngineQuotaStore, type QuotaDisplayMode } from '@/state/engine-quota
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { SettingsGroup, SettingsRow, SettingsSection } from './SettingsGroup'
+import { EngineAccountsManager } from './EngineAccountsManager'
 
 const DISPLAY_MODES: readonly QuotaDisplayMode[] = ['remaining', 'used']
 
@@ -84,6 +85,7 @@ export function AgentAccountsSettingsSection() {
         </Button>
       }
     >
+      <EngineAccountsManager />
       <SettingsGroup title={t('settings.quotaDisplayGroup')}>
         <SettingsRow
           label={t('settings.quotaDisplayLabel')}

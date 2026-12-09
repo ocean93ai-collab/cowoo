@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="390" viewBox="0 0 1120 390" role="img" aria-labelledby="title desc">
+  <title id="title">Cowoo multi-account UI flow</title>
+  <desc id="desc">Add CLI profiles in settings, enable and prioritize accounts, then assign an account mode in an agent profile and review quota status.</desc>
+  <defs>
+    <style>
+      .bg{fill:#f7f8fc}.card{fill:#fff;stroke:#d9deeb;stroke-width:1.5}.accent{fill:#394fbd}.soft{fill:#eef0fb}.title{font:600 18px system-ui,sans-serif;fill:#1b2030}.body{font:14px system-ui,sans-serif;fill:#434a60}.small{font:12px system-ui,sans-serif;fill:#697189}.line{stroke:#8c97bd;stroke-width:2;fill:none;marker-end:url(#arrow)}.step{font:600 11px system-ui,sans-serif;fill:#fff}
+    </style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#8c97bd"/></marker>
+  </defs>
+  <rect class="bg" width="1120" height="390" rx="20"/>
+  <text x="40" y="48" class="title">Multi-account setup</text>
+  <text x="40" y="72" class="small">Manage CLI profiles once, then choose the account behavior for each agent.</text>
+  <g transform="translate(40 112)">
+    <rect class="card" width="235" height="220" rx="14"/><circle class="accent" cx="26" cy="28" r="13"/><text class="step" x="22" y="32">1</text>
+    <text class="title" x="50" y="34">Settings · Agent Accounts</text>
+    <rect class="soft" x="18" y="58" width="199" height="34" rx="8"/><text class="body" x="30" y="80">+ Add account</text>
+    <text class="small" x="20" y="119">Engine · Label · CLI profile directory</text>
+    <rect class="card" x="18" y="136" width="199" height="60" rx="8"/><text class="body" x="30" y="159">Work profile</text><text class="small" x="30" y="180">Enabled · Available · Priority 1</text>
+  </g>
+  <path class="line" d="M285 222H330"/>
+  <g transform="translate(340 112)">
+    <rect class="card" width="235" height="220" rx="14"/><circle class="accent" cx="26" cy="28" r="13"/><text class="step" x="22" y="32">2</text>
+    <text class="title" x="50" y="34">Agent profile</text>
+    <text class="small" x="20" y="76">Coding Engine: Claude</text>
+    <text class="body" x="20" y="110">Account selection</text>
+    <rect class="soft" x="18" y="124" width="199" height="34" rx="8"/><text class="body" x="30" y="146">Rotate automatically ▾</text>
+    <text class="small" x="20" y="185">Default · Fixed account · Rotate</text>
+  </g>
+  <path class="line" d="M585 222H630"/>
+  <g transform="translate(640 112)">
+    <rect class="card" width="235" height="220" rx="14"/><circle class="accent" cx="26" cy="28" r="13"/><text class="step" x="22" y="32">3</text>
+    <text class="title" x="50" y="34">Status at a glance</text>
+    <rect class="soft" x="18" y="62" width="199" height="56" rx="8"/><text class="body" x="30" y="85">Work profile</text><text class="small" x="30" y="105">Available · quota checked</text>
+    <rect class="soft" x="18" y="130" width="199" height="56" rx="8"/><text class="body" x="30" y="153">Backup profile</text><text class="small" x="30" y="173">Rate limited · cooldown shown</text>
+  </g>
+  <text x="900" y="192" class="small">Statuses refresh when</text><text x="900" y="211" class="small">the page opens or after</text><text x="900" y="230" class="small">an account change.</text>
+</svg>
