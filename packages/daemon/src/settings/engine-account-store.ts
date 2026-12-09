@@ -63,9 +63,16 @@ export class EngineAccountStore {
   create(input: CreateEngineAccountInput): EngineAccount {
     const now = Date.now()
     const id = randomUUID()
-    this.db.prepare(`INSERT INTO engine_accounts (id, engine, label, profile_dir, enabled, priority, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, input.engine, input.label, input.profileDir, input.enabled === false ? 0 : 1, input.priority ?? 0, now, now)
-    this.db.prepare('INSERT INTO engine_account_quota (account_id) VALUES (?)').run(id)
+    this.db.exec('BEGIN IMMEDIATE')
+    try {
+      this.db.prepare(`INSERT INTO engine_accounts (id, engine, label, profile_dir, enabled, priority, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(id, input.engine, input.label, input.profileDir, input.enabled === false ? 0 : 1, input.priority ?? 0, now, now)
+      this.db.prepare('INSERT INTO engine_account_quota (account_id) VALUES (?)').run(id)
+      this.db.exec('COMMIT')
+    } catch (error) {
+      this.db.exec('ROLLBACK')
+      throw error
+    }
     return this.get(id)!
   }
 

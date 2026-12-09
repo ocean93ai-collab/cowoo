@@ -41,3 +41,31 @@ export const AgentAccountAssignmentSchema = z.discriminatedUnion('mode', [
 export type AgentAccountAssignment = z.infer<typeof AgentAccountAssignmentSchema>
 
 export const UpdateAgentAccountAssignmentInputSchema = AgentAccountAssignmentSchema
+
+export const StartCodexSignInInputSchema = z.object({
+  label: z.string().trim().min(1).max(80)
+})
+export type StartCodexSignInInput = z.infer<typeof StartCodexSignInInputSchema>
+
+export const CodexSignInStatusSchema = z.enum([
+  'preparing',
+  'waiting_for_browser',
+  'verifying',
+  'completed',
+  'failed',
+  'cancelled'
+])
+export const CodexSignInStateSchema = z.object({
+  id: z.string().uuid(),
+  status: CodexSignInStatusSchema,
+  createdAt: z.number().int().nonnegative(),
+  expiresAt: z.number().int().nonnegative(),
+  error: z.string().optional(),
+  account: EngineAccountSchema.optional()
+})
+export type CodexSignInState = z.infer<typeof CodexSignInStateSchema>
+export const CodexSignInStartResponseSchema = z.object({
+  flowId: z.string().uuid(),
+  state: CodexSignInStateSchema
+})
+export const CodexSignInStateResponseSchema = z.object({ state: CodexSignInStateSchema })

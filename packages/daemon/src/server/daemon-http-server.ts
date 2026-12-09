@@ -18,6 +18,7 @@ import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
 import { BrowserStore } from '../settings/browser-store.js'
 import { EngineAccountStore } from '../settings/engine-account-store.js'
+import { CodexSignInManager } from '../settings/codex-sign-in-manager.js'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { ExternalSessionSettingsStore } from '../settings/external-session-settings-store.js'
 import { SkillSettingsStore } from '../settings/skill-settings-store.js'
@@ -79,6 +80,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
   const engineAccountStore = new EngineAccountStore(database.db)
+  const codexSignInManager = new CodexSignInManager(paths, engineAccountStore)
   const automationStore = new AutomationStore(database.db, repository, options.log)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
@@ -209,7 +211,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     engineQuotaService
   )
   registerBrowserRoutes(app, browserStore, browserBridge)
-  registerEngineAccountRoutes(app, engineAccountStore)
+  registerEngineAccountRoutes(app, engineAccountStore, codexSignInManager)
   registerAutomationRoutes(app, {
     store: automationStore,
     scheduler: automationScheduler,
@@ -332,6 +334,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     broadcast,
     async close(): Promise<void> {
       engineQuotaService.stop()
+      await codexSignInManager.close()
       const turnsStopped = Promise.all([automationScheduler.stop(), turnRunner.stop()])
       browserBridge.dispose()
       sessionLiveWatcher.closeAll()
