@@ -1,4 +1,4 @@
-import type { EngineAccount, EngineAccountQuota, EngineKind } from '@cowoo/shared'
+import type { CodexSignInState, EngineAccount, EngineAccountQuota, EngineKind } from '@cowoo/shared'
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/form-field'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { daemonFetch, daemonResponse } from '@/lib/daemon-client'
+import { daemonFetch, daemonResponse, DaemonRequestError } from '@/lib/daemon-client'
 import { useWorkspaceStore } from '@/state/workspace-store'
 import { useEngineSettingsStore } from '@/state/engine-settings-store'
 import { useEngineAccountStore } from '@/state/engine-account-store'
@@ -22,6 +22,7 @@ export function EngineAccountsManager() {
   const [editing, setEditing] = useState<EngineAccount | null | undefined>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const closeEditor = useCallback(() => setEditing(undefined), [])
   const refresh = useCallback(async () => {
     if (!daemon) return
     try {
@@ -96,7 +97,7 @@ export function EngineAccountsManager() {
           })}
         </div>
         })}
-      {editing !== undefined && <AccountEditor account={editing} onClose={() => setEditing(undefined)} onSaved={refresh} />}
+      {editing !== undefined && <AccountEditor account={editing} onClose={closeEditor} onSaved={refresh} />}
     </section>
   )
 }
@@ -110,6 +111,87 @@ function AccountEditor({ account, onClose, onSaved }: { account: EngineAccount |
   const [label, setLabel] = useState(account?.label ?? '')
   const [profileDir, setProfileDir] = useState(account?.profileDir ?? '')
   const [error, setError] = useState('')
+  const [signInError, setSignInError] = useState('')
+  const [signInBusy, setSignInBusy] = useState(false)
+  const [flowId, setFlowId] = useState<string | null>(null)
+  const [flowState, setFlowState] = useState<CodexSignInState | null>(null)
+  const flowActive = flowState !== null && ['preparing', 'waiting_for_browser', 'verifying'].includes(flowState.status)
+
+  useEffect(() => {
+    if (!daemon || !flowId) return
+    let active = true
+    let timer = 0
+    const poll = async () => {
+      try {
+        const response = await daemonFetch<{ state: CodexSignInState }>(
+          daemon,
+          `/api/engine-accounts/codex/sign-in/${flowId}`
+        )
+        if (!active) return
+        setSignInError('')
+        setFlowState(response.state)
+        if (response.state.status === 'completed') {
+          await onSaved()
+          onClose()
+          return
+        }
+        if (response.state.status === 'failed' || response.state.status === 'cancelled') return
+      } catch {
+        if (active) setSignInError(t('settings.codexSignInPollError'))
+      }
+      if (active) timer = window.setTimeout(() => void poll(), 1000)
+    }
+    timer = window.setTimeout(() => void poll(), 500)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [daemon, flowId, onClose, onSaved, t])
+
+  const startCodexSignIn = async () => {
+    if (!daemon || !label.trim()) return
+    setSignInBusy(true)
+    setSignInError('')
+    try {
+      const response = await daemonFetch<{ flowId: string; state: CodexSignInState }>(
+        daemon,
+        '/api/engine-accounts/codex/sign-in',
+        { method: 'POST', body: JSON.stringify({ label }) }
+      )
+      setFlowId(response.flowId)
+      setFlowState(response.state)
+    } catch (failure) {
+      setSignInError(
+        failure instanceof DaemonRequestError && failure.status === 409
+          ? t('settings.codexSignInAlreadyActive')
+          : t('settings.codexSignInStartError')
+      )
+    } finally { setSignInBusy(false) }
+  }
+
+  const cancelCodexSignIn = async (closeAfter: boolean) => {
+    if (!daemon || !flowId || !flowActive) {
+      if (closeAfter) onClose()
+      return
+    }
+    setSignInBusy(true)
+    try {
+      const response = await daemonFetch<{ state: CodexSignInState }>(
+        daemon,
+        `/api/engine-accounts/codex/sign-in/${flowId}`,
+        { method: 'DELETE' }
+      )
+      setFlowState(response.state)
+      setFlowId(null)
+      if (response.state.status === 'completed') {
+        await onSaved()
+        onClose()
+      } else if (closeAfter) onClose()
+    } catch {
+      setSignInError(t('settings.codexSignInCancelError'))
+    } finally { setSignInBusy(false) }
+  }
+
+  const statusText = flowState && t(`settings.codexSignInStatus.${flowState.status}`, {
+    detail: flowState.error ?? t('settings.codexSignInFailureFallback')
+  })
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (!daemon) return
     try {
@@ -124,7 +206,14 @@ function AccountEditor({ account, onClose, onSaved }: { account: EngineAccount |
     {!account && <FormField label={t('agent.engineLabel')}><select className="h-8 rounded-md border border-input bg-muted/45 px-2 text-[13px]" value={engine} onChange={(e) => setEngine(e.target.value as EngineKind)}>{availableEngines.map((item) => <option key={item} value={item}>{engineDisplayName(item)}</option>)}</select></FormField>}
     <FormField label={t('settings.accountLabel')}><Input required maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></FormField>
     <FormField label={t('settings.profileDir')}><Input required value={profileDir} onChange={(e) => setProfileDir(e.target.value)} placeholder={t('settings.profileDirPlaceholder')} /></FormField>
+    {!account && engine === 'codex' && <div className="space-y-2 rounded-lg border border-border bg-muted/25 p-3">
+      <div><p className="text-[13px] font-medium">{t('settings.codexSignInTitle')}</p><p className="text-xs text-muted-foreground">{t('settings.codexSignInDescription')}</p></div>
+      {statusText && <p role={flowState?.status === 'failed' ? 'alert' : 'status'} className="text-xs text-muted-foreground">{statusText}</p>}
+      {signInError && <p role="alert" className="text-xs text-destructive">{signInError}</p>}
+      {flowActive ? <Button type="button" variant="secondary" size="sm" disabled={signInBusy} onClick={() => void cancelCodexSignIn(false)}>{t('settings.codexSignInCancel')}</Button> :
+        <Button type="button" size="sm" disabled={!label.trim() || signInBusy} onClick={() => void startCodexSignIn()}>{signInBusy ? t('settings.codexSignInStarting') : t('settings.codexSignInAction')}</Button>}
+    </div>}
     {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-    <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button><Button type="submit">{t('common.save')}</Button></div>
+    <div className="flex justify-end gap-2"><Button variant="ghost" disabled={signInBusy} onClick={() => flowActive ? void cancelCodexSignIn(true) : onClose()}>{t('common.cancel')}</Button><Button type="submit" disabled={flowActive || signInBusy}>{t('common.save')}</Button></div>
   </form></div>
 }

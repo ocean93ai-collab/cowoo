@@ -534,7 +534,25 @@
       "rate_limited": "Rate limited",
       "exhausted": "Exhausted"
     },
-    "cooldownUntil": "Cooldown until {{time}}"
+    "cooldownUntil": "Cooldown until {{time}}",
+    "codexSignInAction": "Sign in with ChatGPT",
+    "codexSignInTitle": "Connect a Codex account",
+    "codexSignInDescription": "Cowoo opens the system browser and creates an isolated Codex profile.",
+    "codexSignInStarting": "Starting sign-in…",
+    "codexSignInCancel": "Cancel sign-in",
+    "codexSignInStartError": "Could not start Codex sign-in. Check the local Codex CLI and try again.",
+    "codexSignInPollError": "Could not check sign-in status. Retrying…",
+    "codexSignInCancelError": "Could not cancel sign-in. Try again.",
+    "codexSignInFailureFallback": "Try signing in again.",
+    "codexSignInStatus": {
+      "preparing": "Preparing an isolated Codex profile…",
+      "waiting_for_browser": "Complete ChatGPT sign-in in the system browser.",
+      "verifying": "Verifying the Codex account…",
+      "completed": "Codex account connected.",
+      "failed": "Sign-in failed: {{detail}}",
+      "cancelled": "Sign-in cancelled."
+    },
+    "codexSignInAlreadyActive": "Another Codex sign-in is already in progress. Cancel it before starting another."
   },
   "updates": {
     "groupTitle": "Updates",

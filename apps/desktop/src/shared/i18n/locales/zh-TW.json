@@ -534,7 +534,25 @@
       "rate_limited": "頻率受限",
       "exhausted": "已耗盡"
     },
-    "cooldownUntil": "冷卻至 {{time}}"
+    "cooldownUntil": "冷卻至 {{time}}",
+    "codexSignInAction": "使用 ChatGPT 登入",
+    "codexSignInTitle": "連結 Codex 帳戶",
+    "codexSignInDescription": "Cowoo 將開啟系統瀏覽器，並建立獨立的 Codex 設定目錄。",
+    "codexSignInStarting": "正在啟動登入…",
+    "codexSignInCancel": "取消登入",
+    "codexSignInStartError": "無法啟動 Codex 登入。請檢查本機 Codex CLI 後重試。",
+    "codexSignInPollError": "無法取得登入狀態，正在重試…",
+    "codexSignInCancelError": "無法取消登入，請重試。",
+    "codexSignInFailureFallback": "請重新登入。",
+    "codexSignInStatus": {
+      "preparing": "正在準備獨立的 Codex 設定目錄…",
+      "waiting_for_browser": "請在系統瀏覽器中完成 ChatGPT 登入。",
+      "verifying": "正在驗證 Codex 帳戶…",
+      "completed": "Codex 帳戶已連結。",
+      "failed": "登入失敗：{{detail}}",
+      "cancelled": "已取消登入。"
+    },
+    "codexSignInAlreadyActive": "已有 Codex 登入正在進行。請先取消，再重新開始。"
   },
   "updates": {
     "groupTitle": "更新",
