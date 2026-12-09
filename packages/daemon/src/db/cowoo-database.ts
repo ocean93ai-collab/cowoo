@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { migrateLocalThreadWorkspace } from './local-thread-workspace-migration.js'
+import { migrateMultiAccount } from './multi-account-migration.js'
 import { migratePiHistory } from './pi-history.js'
 import { migratePiRpc } from './pi-rpc-migration.js'
 import { migrateAssigneeRouting } from './migrate-assignee-routing.js'
@@ -363,6 +364,7 @@ export class CowooDatabase {
     migrateAssigneeRouting(this.db)
     migrateThreadUserActivity(this.db)
     migrateLocalThreadWorkspace(this.db)
+    migrateMultiAccount(this.db)
   }
 
   close(): void {

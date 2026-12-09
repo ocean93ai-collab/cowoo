@@ -17,11 +17,13 @@ import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { ThreadTurnRunner } from '../orchestrator/thread-turn-runner.js'
 import { resolveCowooPaths, type CowooPaths } from '../paths/cowoo-paths.js'
 import { BrowserStore } from '../settings/browser-store.js'
+import { EngineAccountStore } from '../settings/engine-account-store.js'
 import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { ExternalSessionSettingsStore } from '../settings/external-session-settings-store.js'
 import { SkillSettingsStore } from '../settings/skill-settings-store.js'
 import { registerAutomationRoutes } from './daemon-automation-routes.js'
 import { registerBrowserRoutes } from './daemon-browser-routes.js'
+import { registerEngineAccountRoutes } from './daemon-engine-account-routes.js'
 import { SessionContextService } from '../sessions/session-context-loader.js'
 import { SessionIndexService } from '../sessions/session-index-service.js'
 import { SessionLiveWatcher } from '../sessions/session-live-watcher.js'
@@ -76,6 +78,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
   const externalSessionSettingsStore = new ExternalSessionSettingsStore(paths)
   const skillSettingsStore = new SkillSettingsStore(paths)
   const browserStore = new BrowserStore(database.db)
+  const engineAccountStore = new EngineAccountStore(database.db)
   const automationStore = new AutomationStore(database.db, repository, options.log)
   const clients = new Set<WebSocket>()
   let boundPort = options.port ?? 0
@@ -204,6 +207,7 @@ export async function startDaemonServer(options: DaemonServerOptions = {}): Prom
     engineQuotaService
   )
   registerBrowserRoutes(app, browserStore, browserBridge)
+  registerEngineAccountRoutes(app, engineAccountStore)
   registerAutomationRoutes(app, {
     store: automationStore,
     scheduler: automationScheduler,

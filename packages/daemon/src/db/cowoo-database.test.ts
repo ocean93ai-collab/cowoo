@@ -22,8 +22,14 @@ describe('CowooDatabase', () => {
           'thread_agent_sessions',
           'messages',
           'handoff_events',
-          'schema_migrations'
+          'schema_migrations',
+          'engine_accounts',
+          'engine_account_quota',
+          'agent_account_assignments'
         ])
+      )
+      expect(cowooDb.db.prepare('PRAGMA table_info(thread_agent_sessions)').all()).toEqual(
+        expect.arrayContaining([expect.objectContaining({ name: 'account_id' })])
       )
 
       const now = Date.now()
