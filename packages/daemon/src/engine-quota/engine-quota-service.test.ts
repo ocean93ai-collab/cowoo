@@ -8,7 +8,11 @@ import { EngineSettingsStore } from '../settings/engine-settings-store.js'
 import { EngineAccountStore } from '../settings/engine-account-store.js'
 import { CowooDatabase } from '../db/cowoo-database.js'
 import { EngineQuotaService } from './engine-quota-service.js'
-import { makeQuotaError, makeQuotaSnapshot, type EngineQuotaFetchContext } from '@cowoo/agent-engine'
+import {
+  makeQuotaError,
+  makeQuotaSnapshot,
+  type EngineQuotaFetchContext
+} from '@cowoo/agent-engine'
 
 const tempDirs: string[] = []
 
@@ -26,6 +30,56 @@ afterEach(() => {
 })
 
 describe('EngineQuotaService', () => {
+  it('only marks a Claude account limited for rejected status or full utilization', () => {
+    const settings = createTempStore()
+    const database = new CowooDatabase(':memory:')
+    try {
+      const accountStore = new EngineAccountStore(database.db)
+      const account = accountStore.create({
+        engine: 'claude',
+        label: 'Work',
+        profileDir: '/profiles/work',
+        priority: 0
+      })
+      const service = new EngineQuotaService({
+        engineSettingsStore: settings,
+        engineAccountStore: accountStore,
+        broadcast: () => {},
+        hasActiveClients: () => true,
+        now: () => 20_000
+      })
+
+      service.recordAccountRateLimit('claude', account.id, {
+        type: 'rate_limit_event',
+        rate_limit_info: { status: 'allowed', utilization: 0.4 }
+      })
+      expect(accountStore.getQuota(account.id)?.status).toBe('unknown')
+      service.recordAccountRateLimit('claude', account.id, {
+        type: 'rate_limit_event',
+        rate_limit_info: { status: 'allowed_warning', utilization: 0.99 }
+      })
+      expect(accountStore.getQuota(account.id)?.status).toBe('unknown')
+      service.recordAccountRateLimit('claude', account.id, {
+        type: 'rate_limit_event',
+        rate_limit_info: { status: 'allowed_warning', utilization: 1 }
+      })
+      expect(accountStore.getQuota(account.id)?.status).toBe('rate_limited')
+      accountStore.updateQuota({
+        accountId: account.id,
+        status: 'unknown',
+        checkedAt: null,
+        cooldownUntil: null
+      })
+      service.recordAccountRateLimit('claude', account.id, {
+        type: 'rate_limit_event',
+        rate_limit_info: { status: 'rejected', utilization: 0.25 }
+      })
+      expect(accountStore.getQuota(account.id)?.status).toBe('rate_limited')
+    } finally {
+      database.close()
+    }
+  })
+
   it('filters snapshots by enabled engines and respects engine order', () => {
     const store = createTempStore()
     store.update('codex', { enabled: false })
@@ -136,11 +190,23 @@ describe('EngineQuotaService', () => {
     const database = new CowooDatabase(':memory:')
     try {
       const accountStore = new EngineAccountStore(database.db)
-      const account = accountStore.create({ engine: 'claude', label: 'Work', profileDir: '/profiles/work', enabled: true, priority: 0 })
-      const fetcher = vi.fn(async (context: EngineQuotaFetchContext) => makeQuotaSnapshot('claude', 'ok', {
-        session: { usedPercent: context.env?.CLAUDE_CONFIG_DIR === '/profiles/work' ? 100 : 10, windowMinutes: 300, resetsAt: 50_000 },
-        updatedAt: 10_000
-      }))
+      const account = accountStore.create({
+        engine: 'claude',
+        label: 'Work',
+        profileDir: '/profiles/work',
+        enabled: true,
+        priority: 0
+      })
+      const fetcher = vi.fn(async (context: EngineQuotaFetchContext) =>
+        makeQuotaSnapshot('claude', 'ok', {
+          session: {
+            usedPercent: context.env?.CLAUDE_CONFIG_DIR === '/profiles/work' ? 100 : 10,
+            windowMinutes: 300,
+            resetsAt: 50_000
+          },
+          updatedAt: 10_000
+        })
+      )
       const events: DaemonWsEvent[] = []
       const service = new EngineQuotaService({
         engineSettingsStore: settings,
@@ -152,10 +218,16 @@ describe('EngineQuotaService', () => {
       })
 
       await service.refreshEngine('claude', { manual: true })
-      expect(fetcher).toHaveBeenNthCalledWith(2, expect.objectContaining({
-        env: expect.objectContaining({ CLAUDE_CONFIG_DIR: '/profiles/work' })
-      }))
-      expect(accountStore.getQuota(account.id)).toMatchObject({ status: 'exhausted', cooldownUntil: 50_000 })
+      expect(fetcher).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          env: expect.objectContaining({ CLAUDE_CONFIG_DIR: '/profiles/work' })
+        })
+      )
+      expect(accountStore.getQuota(account.id)).toMatchObject({
+        status: 'exhausted',
+        cooldownUntil: 50_000
+      })
       expect(events.some((event) => event.kind === 'engine_account_quota_updated')).toBe(true)
     } finally {
       database.close()

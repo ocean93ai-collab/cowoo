@@ -150,11 +150,25 @@ export function formatDiffReferencesPromptContext(
   return `Referenced Git Diff Context:\n\n${blocks.join('\n\n')}`
 }
 
-function summarizePreviousMessages(db: ThreadTurnRunnerDeps['db'], threadId: string, currentMessageId: string): string {
-  const rows = db.prepare(`SELECT sender_type, content FROM messages
-    WHERE thread_id = ? AND id != ? AND trim(content) != '' ORDER BY created_at DESC LIMIT 8`)
+function summarizePreviousMessages(
+  db: ThreadTurnRunnerDeps['db'],
+  threadId: string,
+  currentMessageId: string
+): string {
+  const rows = db
+    .prepare(
+      `SELECT sender_type, content FROM messages
+       WHERE thread_id = ? AND id != ? AND trim(content) != '' ORDER BY created_at DESC LIMIT 8`
+    )
     .all(threadId, currentMessageId) as Array<{ sender_type: string; content: string }>
-  return rows.reverse().map((row) => `${row.sender_type === 'user' ? 'User' : 'Agent'}: ${row.content.slice(0, 1200)}`).join('\n') || 'No prior messages were available.'
+  return (
+    rows
+      .toReversed()
+      .map(
+        (row) => `${row.sender_type === 'user' ? 'User' : 'Agent'}: ${row.content.slice(0, 1200)}`
+      )
+      .join('\n') || 'No prior messages were available.'
+  )
 }
 
 export async function buildThreadTurnInput(
@@ -206,7 +220,9 @@ export async function buildThreadTurnInput(
     { cwd, mounts, mode: thread.workspaceMode, inheritedInstructions },
     Boolean(thread.directAgentId)
   )
-  const assignment = deps.engineAccountStore?.getAssignment(agent.id) ?? { mode: 'default' as const }
+  const assignment = deps.engineAccountStore?.getAssignment(agent.id) ?? {
+    mode: 'default' as const
+  }
   if (assignment.mode !== 'default' && agent.engine !== 'claude' && agent.engine !== 'codex') {
     throw new Error('Multiple CLI profiles are currently supported for Claude Code and Codex.')
   }
@@ -214,16 +230,18 @@ export async function buildThreadTurnInput(
     ? resolveAssignedEngineAccount(deps.engineAccountStore, agent.id, agent.engine)
     : null
   const accountId = account?.id ?? null
-  const previous = deps.db.prepare('SELECT account_id FROM thread_agent_sessions WHERE thread_id = ? AND agent_id = ?')
+  const previous = deps.db
+    .prepare('SELECT account_id FROM thread_agent_sessions WHERE thread_id = ? AND agent_id = ?')
     .get(thread.id, agent.id) as { account_id: string | null } | undefined
   const switchedAccount = Boolean(previous && previous.account_id !== accountId)
   const resumeHandle = loadAgentSessionHandle(deps.db, thread.id, agent, accountId)
   const engineCli = deps.engineSettingsStore?.get(agent.engine)
-  const accountEnv = account && agent.engine === 'claude'
-    ? { CLAUDE_CONFIG_DIR: account.profileDir }
-    : account && agent.engine === 'codex'
-      ? { CODEX_HOME: account.profileDir }
-      : undefined
+  const accountEnv =
+    account && agent.engine === 'claude'
+      ? { CLAUDE_CONFIG_DIR: account.profileDir }
+      : account && agent.engine === 'codex'
+        ? { CODEX_HOME: account.profileDir }
+        : undefined
   const mergedEnv = { ...engineCli?.env, ...accountEnv }
   const extraEnv = Object.keys(mergedEnv).length > 0 ? mergedEnv : undefined
   const extraArgs = engineCli?.extraArgs ? splitCliArgs(engineCli.extraArgs) : undefined
@@ -254,7 +272,11 @@ export async function buildThreadTurnInput(
     cwd,
     workspaceMountPaths: mounts.map((mount) => mount.path),
     prompt: switchedAccount
-      ? `${prompt}\n\nPrevious session context summary:\n${summarizePreviousMessages(deps.db, thread.id, params.agentMessage.id)}`
+      ? `${prompt}\n\nPrevious session context summary:\n${summarizePreviousMessages(
+          deps.db,
+          thread.id,
+          params.agentMessage.id
+        )}`
       : prompt,
     ...(params.images?.length ? { images: params.images } : {}),
     ...(readonlyAttachmentDir ? { readonlyAttachmentDir } : {}),

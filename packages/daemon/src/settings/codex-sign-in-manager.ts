@@ -3,7 +3,11 @@ import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { chmod, lstat, mkdir, realpath, rm } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { resolveCliExecutable } from '@cowoo/agent-engine'
-import { CodexSignInStateSchema, type CodexSignInState, type StartCodexSignInInput } from '@cowoo/shared'
+import {
+  CodexSignInStateSchema,
+  type CodexSignInState,
+  type StartCodexSignInInput
+} from '@cowoo/shared'
 import type { EngineAccountStore } from './engine-account-store.js'
 import type { CowooPaths } from '../paths/cowoo-paths.js'
 
@@ -12,7 +16,12 @@ const STATUS_TIMEOUT_MS = 10_000
 const CHILD_STOP_TIMEOUT_MS = 2_000
 const STATE_RETENTION_MS = 15 * 60_000
 const PRIVATE_PROFILE_RELATIVE_PATH = join('engine-accounts', 'codex')
-const AUTH_ENVIRONMENT_KEYS = ['OPENAI_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_API_KEY', 'OPENAI_BASE_URL']
+const AUTH_ENVIRONMENT_KEYS = [
+  'OPENAI_API_KEY',
+  'CODEX_ACCESS_TOKEN',
+  'CODEX_API_KEY',
+  'OPENAI_BASE_URL'
+]
 const FILE_CREDENTIAL_STORE_CONFIG = 'cli_auth_credentials_store=file'
 
 interface SignInJob {
@@ -62,9 +71,10 @@ export class CodexSignInManager {
   private readonly accountRoot: string
 
   constructor(
-    private readonly paths: CowooPaths,
+    paths: CowooPaths,
     private readonly accountStore: EngineAccountStore,
-    private readonly resolveExecutable: () => Promise<string | null> = () => resolveCliExecutable('codex'),
+    private readonly resolveExecutable: () => Promise<string | null> = () =>
+      resolveCliExecutable('codex'),
     private readonly spawnProcess: CodexProcessLauncher = spawn,
     private readonly now: () => number = Date.now
   ) {
@@ -94,7 +104,10 @@ export class CodexSignInManager {
     }
     this.jobs.set(id, job)
     this.activeJobId = id
-    job.timeout = setTimeout(() => void this.fail(job, 'Codex sign-in timed out. Start again.'), SIGN_IN_TIMEOUT_MS)
+    job.timeout = setTimeout(
+      () => void this.fail(job, 'Codex sign-in timed out. Start again.'),
+      SIGN_IN_TIMEOUT_MS
+    )
     job.timeout.unref?.()
     void this.run(job, input)
     return this.snapshot(job)
@@ -135,7 +148,7 @@ export class CodexSignInManager {
         throw new Error('The Cowoo account profile directory is not safe.')
       }
       await chmod(this.accountRoot, 0o700)
-      await mkdir(this.profileRoot, { mode: 0o700 })
+      await mkdir(this.profileRoot, { recursive: true, mode: 0o700 })
       const profileRootStat = await lstat(this.profileRoot)
       if (!profileRootStat.isDirectory() || profileRootStat.isSymbolicLink()) {
         throw new Error('The Codex profile directory is not safe.')
@@ -148,17 +161,28 @@ export class CodexSignInManager {
       }
 
       const env = safeEnvironment(job.profileDir)
-      const child = this.spawnProcess(
-        executable,
-        ['login', '-c', FILE_CREDENTIAL_STORE_CONFIG],
-        { cwd: job.profileDir, env, stdio: 'ignore', windowsHide: true }
-      )
+      const child = this.spawnProcess(executable, ['login', '-c', FILE_CREDENTIAL_STORE_CONFIG], {
+        cwd: job.profileDir,
+        env,
+        stdio: 'ignore',
+        windowsHide: true
+      })
       job.child = child
       job.state = CodexSignInStateSchema.parse({ ...job.state, status: 'waiting_for_browser' })
-      child.once('error', () => void this.fail(job, 'Codex sign-in could not start. Check the local Codex CLI and try again.'))
+      child.once(
+        'error',
+        () =>
+          void this.fail(
+            job,
+            'Codex sign-in could not start. Check the local Codex CLI and try again.'
+          )
+      )
       child.once('close', (code) => void this.onLoginClosed(job, executable, input, code))
     } catch {
-      await this.fail(job, 'Codex sign-in could not start. Check the local Codex CLI and try again.')
+      await this.fail(
+        job,
+        'Codex sign-in could not start. Check the local Codex CLI and try again.'
+      )
     }
   }
 
@@ -170,7 +194,8 @@ export class CodexSignInManager {
   ): Promise<void> {
     job.child = undefined
     if (job.state.status !== 'waiting_for_browser') {
-      if (!isTerminal(job.state.status)) await this.fail(job, 'Codex sign-in was interrupted. Start again.')
+      if (!isTerminal(job.state.status))
+        await this.fail(job, 'Codex sign-in was interrupted. Start again.')
       return
     }
     if (code !== 0) {
@@ -185,7 +210,8 @@ export class CodexSignInManager {
       return
     }
     try {
-      const nextPriority = Math.max(-1, ...this.accountStore.list('codex').map((account) => account.priority)) + 1
+      const nextPriority =
+        Math.max(-1, ...this.accountStore.list('codex').map((account) => account.priority)) + 1
       const account = this.accountStore.create({
         engine: 'codex',
         label: input.label,
@@ -224,7 +250,12 @@ export class CodexSignInManager {
         child = this.spawnProcess(
           executable,
           ['login', '-c', FILE_CREDENTIAL_STORE_CONFIG, 'status'],
-          { cwd: job.profileDir, env: safeEnvironment(job.profileDir), stdio: 'ignore', windowsHide: true }
+          {
+            cwd: job.profileDir,
+            env: safeEnvironment(job.profileDir),
+            stdio: 'ignore',
+            windowsHide: true
+          }
         )
       } catch {
         resolveVerification(false)
@@ -272,9 +303,12 @@ export class CodexSignInManager {
           lstat(this.profileRoot)
         ])
         if (
-          !accountRootStat.isDirectory() || accountRootStat.isSymbolicLink() ||
-          !profileRootStat.isDirectory() || profileRootStat.isSymbolicLink()
-        ) return
+          !accountRootStat.isDirectory() ||
+          accountRootStat.isSymbolicLink() ||
+          !profileRootStat.isDirectory() ||
+          profileRootStat.isSymbolicLink()
+        )
+          return
         const stat = await lstat(job.profileDir)
         if (!stat.isDirectory() || stat.isSymbolicLink()) return
         const [resolvedRoot, resolvedProfile] = await Promise.all([

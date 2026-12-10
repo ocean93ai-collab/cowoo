@@ -9,6 +9,7 @@ import { ProjectRepository } from '../db/project-repository.js'
 import { hasUserMessagesInThread } from '../db/thread-title.js'
 import { AgentMemoryStore } from '../memory/agent-memory-store.js'
 import { resolveCowooPaths } from '../paths/cowoo-paths.js'
+import { EngineAccountStore } from '../settings/engine-account-store.js'
 import {
   createStreamingAgentMessage,
   createUserMessage,
@@ -354,6 +355,60 @@ it('persists permissions per agent and clears the override on an engine change',
     expect(
       repository.updateAgentConfig(agentA.id, { engine: 'cursor' })?.permissionMode
     ).toBeUndefined()
+  } finally {
+    db.close()
+  }
+})
+
+it('starts without resuming and summarizes the latest eight messages after an account switch', async () => {
+  const { db, repository, project, agentA, deps } = setupHarness()
+  try {
+    const thread = repository.createThread({ projectId: project.id, workspaceMode: 'local' })
+    const accountStore = new EngineAccountStore(db.db)
+    const oldAccount = accountStore.create({
+      engine: 'claude',
+      label: 'Old',
+      profileDir: '/profiles/old',
+      priority: 0
+    })
+    const newAccount = accountStore.create({
+      engine: 'claude',
+      label: 'New',
+      profileDir: '/profiles/new',
+      priority: 1
+    })
+    accountStore.setAssignment(agentA.id, { mode: 'fixed', accountId: newAccount.id })
+    saveAgentSessionHandle(db.db, thread.id, agentA, 'old-native-session', oldAccount.id)
+
+    for (let index = 0; index < 10; index += 1) {
+      insertMessageRow(
+        db.db,
+        createUserMessage(thread.id, agentA.id, `Earlier ${index}`, index + 1)
+      )
+    }
+    const currentMessage = createUserMessage(thread.id, agentA.id, 'Current request', 11)
+    insertMessageRow(db.db, currentMessage)
+
+    const turn = await buildThreadTurnInput(
+      { ...deps, engineAccountStore: accountStore },
+      {
+        project,
+        thread,
+        teammates: [agentA],
+        agent: agentA,
+        prompt: currentMessage.content,
+        agentMessage: createStreamingAgentMessage(thread.id, agentA.id, 12)
+      },
+      new AbortController().signal
+    )
+
+    expect(turn.accountId).toBe(newAccount.id)
+    expect(turn.resumeHandle).toBeUndefined()
+    expect(turn.prompt).toContain('Previous session context summary:')
+    expect(turn.prompt).toContain('User: Earlier 3')
+    expect(turn.prompt).toContain('User: Earlier 9')
+    expect(turn.prompt).not.toContain('User: Earlier 1\n')
+    expect(turn.prompt).not.toContain('User: Earlier 0')
   } finally {
     db.close()
   }
