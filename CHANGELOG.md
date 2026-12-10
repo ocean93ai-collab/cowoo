@@ -2,6 +2,12 @@
 
 All notable changes to Cowoo are documented in this file.
 
+## [Unreleased]
+
+### Features
+
+- **daemon:** support isolated engine accounts and quota-based rotation
+
 ## [v0.12.0] - 2026-12-08
 
 Changes since `v0.11.0`:

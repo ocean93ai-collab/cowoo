@@ -30,7 +30,7 @@ afterEach(() => {
 })
 
 describe('EngineQuotaService', () => {
-  it('only marks a Claude account limited for rejected status or full utilization', () => {
+  it('only marks a Claude account limited when its status is rejected', () => {
     const settings = createTempStore()
     const database = new CowooDatabase(':memory:')
     try {
@@ -63,13 +63,7 @@ describe('EngineQuotaService', () => {
         type: 'rate_limit_event',
         rate_limit_info: { status: 'allowed_warning', utilization: 1 }
       })
-      expect(accountStore.getQuota(account.id)?.status).toBe('rate_limited')
-      accountStore.updateQuota({
-        accountId: account.id,
-        status: 'unknown',
-        checkedAt: null,
-        cooldownUntil: null
-      })
+      expect(accountStore.getQuota(account.id)?.status).toBe('unknown')
       service.recordAccountRateLimit('claude', account.id, {
         type: 'rate_limit_event',
         rate_limit_info: { status: 'rejected', utilization: 0.25 }

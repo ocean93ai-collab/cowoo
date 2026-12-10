@@ -142,13 +142,9 @@ export class EngineQuotaService {
     ) as Record<string, unknown>
     const windows = engine === 'claude' ? [info] : [rateLimits.primary, rateLimits.secondary]
     const claudeStatus = info.status
-    const claudeUtilization = Number(info.utilization)
-    const claudeUtilizationPercent =
-      claudeUtilization <= 1 ? claudeUtilization * 100 : claudeUtilization
     const limited =
       engine === 'claude'
-        ? claudeStatus === 'rejected' ||
-          (Number.isFinite(claudeUtilizationPercent) && claudeUtilizationPercent >= 100)
+        ? claudeStatus === 'rejected'
         : windows.some(
             (window) =>
               window &&
